@@ -1,5 +1,8 @@
 local hc_command = require("maki_herdr_app.hc_command")
 local HC_PATH = 'PATH="${HC_INSTALL_DIR:-$HOME/.local/bin}:$PATH"'
+-- LuaJIT (and plain Lua 5.1) have no `table.unpack`; Lua 5.2+ dropped the
+-- global `unpack`. Fall back to whichever this runtime provides.
+local unpack = table.unpack or unpack
 
 local ctx = {
   output_mode = function()
@@ -201,7 +204,7 @@ test("hc command accepts literal apostrophes and parentheses in every argument p
   for i, argv in ipairs(cases) do
     local result = spec.handler({ argv = argv }, ctx)
     eq(result.is_error, nil)
-    eq(mock.calls[i].args.command, cmd(table.unpack(argv)))
+    eq(mock.calls[i].args.command, cmd(unpack(argv)))
   end
   local alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789 _.,/:@+=-'()"
   for i = 1, #alphabet do
@@ -251,7 +254,7 @@ test("hc command quotes printable text literally in every argument position", fu
     local result = spec.handler({ argv = argv }, ctx)
     eq(result.is_error, nil, "argv " .. calls)
     eq(#mock.calls, calls)
-    eq(mock.calls[calls].args.command, cmd(table.unpack(argv)))
+    eq(mock.calls[calls].args.command, cmd(unpack(argv)))
   end
   for _, value in ipairs(values) do
     accept({ "send", "terminal", value })

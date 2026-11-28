@@ -20,13 +20,29 @@ Add this entry to global `~/.config/maki/init.lua` after reviewing the source. P
 
 ```lua
 maki.pack.add({
-  { src = "https://github.com/jluzny/maki-herdr-app" },
+  { src = "https://github.com/jluzny/maki-herdr-app", version = "v0.1.0" },
 })
 ```
 
 ## Status model
 
-The bridge maps live Maki-tab activity to one pane status and emits changes only. `needs_input` takes precedence as `blocked`, then active work as `working`; a recorded completed turn becomes `done` only when no live tab has an unknown state; all other cases, including unknown state without a completion, are `idle`. Herdr’s [agent status documentation](https://herdr.dev/tui/docs/agents/#how-status-works) provides background on how Herdr presents and rolls up status. The bridge reports one root OSC record per pane; avoid competing reporters in the same pane.
+The bridge maps live Maki-tab activity to one pane status and emits changes only. `needs_input` takes precedence as `blocked`, then active work as `working`; a recorded completed turn becomes `done` only when no live tab has an unknown state; all other cases, including unknown state without a completion, are `idle`. Herdr-core's [status protocol](https://herdr.dev/core/#status) documents OSC 7501, the channel this bridge writes to. The bridge reports one root OSC record per pane; avoid competing reporters in the same pane.
+
+## Relation to other Maki↔Herdr integrations
+
+"Herdr" names two separate products, and each has its own Maki-side integration — this package is not a lighter or heavier version of the other one, it targets a different stack entirely.
+
+| | This package (`maki-herdr-app`) | [`maki-herdr`](https://github.com/yonatanofek101/maki-herdr) (community, credited in Maki 0.7.4's release notes) |
+| --- | --- | --- |
+| Targets | **Herdr Desktop** / `herdr-core` (`herdr-app`, `hc`) — [herdr.dev/core](https://herdr.dev/core/) | **Herdr TUI** (`herdr` 0.9.2+) — [herdr.dev/tui](https://herdr.dev/tui/) |
+| Pane env it reads | `HC_TERMINAL_ID`, `HC_TERMINAL_SOCKET` | `HERDR_ENV`, `HERDR_PANE_ID`, `HERDR_BIN_PATH` |
+| Status transport | Writes **OSC 7501** (`state=<s>:app=maki`) to `/dev/tty` | Calls `"$HERDR_BIN_PATH" pane report-agent --state … --seq …` |
+| Session resume | Not provided | Reports a resume command (`maki -r <id>`) so the TUI reopens the same session after a server restart |
+| Extra tools | `hc_status`, `hc_command` (bounded `hc` terminal inspection/operations) + a prompt hint | None |
+
+On Herdr Desktop, `HERDR_ENV`/`HERDR_PANE_ID`/`HERDR_BIN_PATH` are never set, so `maki-herdr` loads and does nothing there — it is not a drop-in alternative to this package, and installing both is harmless but redundant for Desktop users. Conversely this package's OSC 7501 writes do nothing inside the Herdr TUI, which does not read that sequence the way `herdr-core` does.
+
+The two packages' status-reporting goals overlap only in concept ("tell Herdr what Maki is doing"); the mechanisms do not interoperate. `maki-herdr`'s resume-command and pane-release ideas have no equivalent here because Herdr-core's OSC 7501 protocol carries only a `state` token — there is no message/session field to carry a resume command over, so that capability cannot be mirrored into this package without inventing an undocumented protocol extension. See [`docs/herdr-plugin-overlap.md`](docs/herdr-plugin-overlap.md) for the full comparison.
 
 ## Package tools
 
